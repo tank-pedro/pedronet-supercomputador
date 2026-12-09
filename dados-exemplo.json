@@ -1,0 +1,20 @@
+{
+  "aviso": "Todos os dados deste arquivo são dados de exemplo, inventados apenas para demonstrar o sistema. Não há dados reais de clientes.",
+  "nos": [
+    {"id": 1, "nome": "no-01", "rack": "Rack A", "cpu_nucleos": 32, "memoria_gb": 128, "status": "ativo"},
+    {"id": 2, "nome": "no-02", "rack": "Rack A", "cpu_nucleos": 32, "memoria_gb": 128, "status": "ativo"},
+    {"id": 3, "nome": "no-03", "rack": "Rack B", "cpu_nucleos": 64, "memoria_gb": 256, "status": "ativo"},
+    {"id": 4, "nome": "no-04", "rack": "Rack B", "cpu_nucleos": 64, "memoria_gb": 256, "status": "manutenção"}
+  ],
+  "trabalhos": [
+    {"id": 1, "titulo": "Relatório mensal de exemplo", "no_id": 1, "prioridade": "alta", "status": "em execução"},
+    {"id": 2, "titulo": "Organização de arquivos de exemplo", "no_id": 2, "prioridade": "média", "status": "em fila"},
+    {"id": 3, "titulo": "Backup de exemplo", "no_id": 3, "prioridade": "baixa", "status": "em fila"},
+    {"id": 4, "titulo": "Resumo de dados de exemplo", "no_id": 3, "prioridade": "média", "status": "concluído"}
+  ],
+  "armazenamento": {
+    "usado_gb": 120,
+    "total_gb": 500,
+    "descricao": "Armazenamento de exemplo da nuvem de arquivos da PedroNet neste repositório."
+  }
+}
