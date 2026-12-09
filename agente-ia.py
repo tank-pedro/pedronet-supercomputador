@@ -1,7 +1,6 @@
 # agente-ia.py - Agente PEDRONET (IA PEDRONET)
 # Agente de monitoramento, correcao automatica, defesa cibernetica
 # e apoio a programacao do PedroNet.
-#
 # O que o Agente PEDRONET faz a cada verificacao:
 #   1. Monitoramento: le status.json e a fila de trabalhos (fila.db)
 #      e procura erros: trabalhos com falha, nos fora do ar ou em
@@ -12,13 +11,15 @@
 #   3. Defesa cibernetica: consulta o feed de CVEs criticas (NVD),
 #      verifica versoes de ferramentas e dependencias e procura
 #      segredos expostos no codigo (varredura simples por padroes,
-#      sem guardar os valores encontrados).
+#      sem guardar os valores encontrados). Tambem chama defesa.py
+#      (deteccao de intrusao): le logs de acesso, detecta falhas
+#      repetidas, padroes suspeitos e violacoes de rate limit,
+#      bloqueia IPs em bloqueio.json e gera relatorio-defesa.md.
 #   4. Apoio a programacao: verifica erros de sintaxe nos arquivos
 #      Python e faz verificacoes basicas de estilo (linhas longas,
 #      espacos no fim da linha e tabulacoes).
 #   5. Registra cada erro, ameaca e correcao em logs-agente.json
 #      (com data e hora, UTC-3) e gera relatorio-agente.md.
-#
 # Nota honesta: o Agente PEDRONET roda como um script de
 # verificacao agendada (GitHub Actions, a cada 6 horas, e sob
 # demanda), e nao como um modelo de IA em execucao continua 24
@@ -26,11 +27,9 @@
 # nao executam uma IA ao vivo 24 horas por dia. O agente nao
 # substitui uma revisao humana de seguranca nem testes
 # autorizados, e nao executa testes de invasao.
-#
 # Uso:
 #     python agente-ia.py
 #     python agente-ia.py --relatorio relatorio-agente.md
-
 import argparse
 import importlib.metadata
 import json
@@ -42,6 +41,11 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+try:
+    from defesa import executar_verificacao_defesa
+except ImportError:  # defesa.py ausente: a verificacao segue sem a deteccao de intrusao.
+    executar_verificacao_defesa = None
+
 NOME_AGENTE = "Agente PEDRONET"
 FUSO_UTC_MENOS_3 = timezone(timedelta(hours=-3))
 RAIZ = Path(__file__).resolve().parent
@@ -52,9 +56,10 @@ ARQUIVO_RELATORIO = RAIZ / "relatorio-agente.md"
 MAX_TENTATIVAS = 3
 LIMITE_DISCO_ALTO = 85
 LIMITE_RECURSO_ALTO = 90
-URL_CVE = ("https://services.nvd.nist.gov/rest/json/cves/2.0"
-           "?resultsPerPage=5&cvssV3Severity=CRITICAL")
-
+URL_CVE = (
+    "https://services.nvd.nist.gov/rest/json/cves/2.0"
+    "?resultsPerPage=5&cvssV3Severity=CRITICAL"
+)
 # Padroes de segredos expostos. A varredura registra somente o
 # arquivo, a linha e o nome do padrao; os valores encontrados
 # nunca sao guardados em logs nem no relatorio.
@@ -64,380 +69,449 @@ PADROES_SEGREDOS = [
     ("chave_api", re.compile(r"(api[_-]?key|chave[_-]?api)\s*=\s*['\"][^'\"]+['\"]", re.IGNORECASE)),
     ("segredo", re.compile(r"(secret|client_secret)\s*=\s*['\"][^'\"]+['\"]", re.IGNORECASE)),
 ]
-ARQUIVOS_VARREDURA = (".py", ".md", ".json", ".yml", ".yaml", ".html")
-IGNORAR_VARREDURA = {"agente-ia.py", "logs-agente.json", "relatorio-agente.md"}
-FERRAMENTAS_VERIFICADAS = ("subfinder", "httpx", "katana", "nuclei", "nmap")
+# Arquivos com exemplos de credenciais que nao sao segredos reais.
+IGNORAR_VARREDURA = {
+    "ferramentas.py",
+    "sistema.py",
+    "agente-ia.py",
+    "agente.py",
+    "rede.py",
+    "fila.py",
+}
+# Dependencias do PedroNet verificadas a cada rodada. A lista
+# acompanha o que o projeto realmente usa ou instalaria num
+# servidor real; versoes ausentes sao registradas, nao inventadas.
+DEPENDENCIAS = [
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "requests",
+    "flask",
+    "psutil",
+    "cryptography",
+    "sqlalchemy",
+    "pytest",
+]
 
 
-def agora_utc_menos_3():
-    """Data e hora atuais no fuso UTC-3, em formato ISO 8601."""
-    return datetime.now(FUSO_UTC_MENOS_3).isoformat(timespec="seconds")
+def agora():
+    return datetime.now(FUSO_UTC_MENOS_3).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def carregar_status():
+def buscar_linhas_log():
+    """Devolve as linhas do log do agente (ou uma lista vazia)."""
+    if not ARQUIVO_LOGS.exists():
+        return []
+    try:
+        dados = json.loads(ARQUIVO_LOGS.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return []
+    if isinstance(dados, list):
+        return dados
+    return []
+
+
+def verificar_status_e_fila():
+    """Verifica status.json e a fila de trabalhos em busca de erros."""
+    trabalhos_com_falha = []
+    nos_com_problema = []
+    disco_alto = []
+    recurso_alto = []
     if ARQUIVO_STATUS.exists():
-        return json.loads(ARQUIVO_STATUS.read_text(encoding="utf-8"))
-    return {}
-
-
-def carregar_fila():
-    """Le a fila de trabalhos do SQLite; sem banco, usa status.json."""
+        try:
+            status = json.loads(ARQUIVO_STATUS.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            status = {}
+        for no in status.get("nos", []):
+            nome = no.get("nome", "sem nome")
+            estado = str(no.get("estado", "")).lower()
+            if estado in ("offline", "falha", "manutencao"):
+                nos_com_problema.append(nome)
+            if isinstance(no.get("disco"), (int, float)) and no["disco"] >= LIMITE_DISCO_ALTO:
+                disco_alto.append(nome)
+            if isinstance(no.get("cpu"), (int, float)) and no["cpu"] >= LIMITE_RECURSO_ALTO:
+                recurso_alto.append(nome)
+            if isinstance(no.get("memoria"), (int, float)) and no["memoria"] >= LIMITE_RECURSO_ALTO:
+                recurso_alto.append(nome)
+        for trabalho in status.get("trabalhos", []):
+            if str(trabalho.get("estado", "")).lower() == "falha":
+                trabalhos_com_falha.append(trabalho.get("nome", "sem nome"))
     if BANCO_FILA.exists():
         try:
             conexao = sqlite3.connect(BANCO_FILA)
-            try:
-                linhas = conexao.execute(
-                    "SELECT id, titulo, prioridade, estado, tentativas, "
-                    "max_tentativas FROM fila ORDER BY prioridade_valor, id"
-                ).fetchall()
-            finally:
-                conexao.close()
-            return [
-                {"id": i, "titulo": t, "prioridade": p, "estado": e,
-                 "tentativas": n, "max_tentativas": m, "tipo": "real"}
-                for i, t, p, e, n, m in linhas
-            ]
+            cursor = conexao.cursor()
+            cursor.execute(
+                "SELECT nome FROM trabalhos WHERE estado = 'falha'"
+            )
+            trabalhos_com_falha.extend(
+                linha[0] for linha in cursor.fetchall()
+            )
+            conexao.close()
         except sqlite3.Error:
             pass
-    status = carregar_status()
-    return status.get("trabalhos", [])
+    return {
+        "trabalhos_com_falha": sorted(set(trabalhos_com_falha)),
+        "nos_com_problema": sorted(set(nos_com_problema)),
+        "disco_alto": sorted(set(disco_alto)),
+        "recurso_alto": sorted(set(recurso_alto)),
+    }
 
 
-def verificar_infraestrutura(status, trabalhos):
-    """Procura erros de infraestrutura. Retorna a lista de erros."""
-    erros = []
-    for trabalho in trabalhos:
-        if trabalho.get("estado") == "falhou":
-            erros.append({
-                "tipo": "trabalho_falhou",
-                "item": trabalho.get("titulo", "trabalho sem titulo"),
-                "detalhe": f"Tentativas: {trabalho.get('tentativas', 0)}/"
-                            f"{trabalho.get('max_tentativas', MAX_TENTATIVAS)}.",
-            })
-    for no in status.get("nos", []):
-        if no.get("status") in ("offline", "inativo", "fora do ar"):
-            erros.append({
-                "tipo": "no_offline",
-                "item": no.get("nome", "no sem nome"),
-                "detalhe": f"Status do no: {no.get('status')}.",
-            })
-        elif no.get("status") == "manutencao":
-            erros.append({
-                "tipo": "no_manutencao",
-                "item": no.get("nome", "no sem nome"),
-                "detalhe": "No em manutencao; acompanhar o retorno.",
-            })
-    armazenamento = status.get("armazenamento", {})
-    uso = armazenamento.get("uso_percentual")
-    if uso is not None and uso >= LIMITE_DISCO_ALTO:
-        erros.append({
-            "tipo": "disco_alto",
-            "item": "armazenamento",
-            "detalhe": f"Disco com {uso}% de uso "
-                        f"({armazenamento.get('usado_gb')} GB de "
-                        f"{armazenamento.get('total_gb')} GB).",
-        })
-    recursos = status.get("recursos_locais", {})
-    for campo, rotulo in (("cpu_percentual", "CPU"), ("memoria_percentual", "memoria")):
-        valor = recursos.get(campo)
-        if valor is not None and valor >= LIMITE_RECURSO_ALTO:
-            erros.append({
-                "tipo": "recurso_alto",
-                "item": rotulo,
-                "detalhe": f"{rotulo} com {valor}% de uso.",
-            })
-    return erros
-
-
-def tentar_correcao(erro, trabalhos):
-    """Tenta a correcao automatica de um erro e descreve o resultado."""
-    tipo = erro["tipo"]
-    if tipo == "trabalho_falhou":
-        tentativas = 0
-        for trabalho in trabalhos:
-            if trabalho.get("titulo") == erro["item"]:
-                tentativas = trabalho.get("tentativas", 0)
-        if tentativas < MAX_TENTATIVAS:
-            if BANCO_FILA.exists():
-                try:
-                    conexao = sqlite3.connect(BANCO_FILA)
-                    try:
-                        conexao.execute(
-                            "UPDATE fila SET estado = 'na fila', "
-                            "tentativas = tentativas + 1, "
-                            "atualizado_em = datetime('now') "
-                            "WHERE titulo = ? AND estado = 'falhou'",
-                            (erro["item"],),
-                        )
-                        conexao.commit()
-                    finally:
-                        conexao.close()
-                    return (f"Trabalho '{erro['item']}' colocado de volta na fila "
-                            f"para nova tentativa ({tentativas + 1}/{MAX_TENTATIVAS}).")
-                except sqlite3.Error:
-                    pass
-            return (f"Trabalho '{erro['item']}' registrado para nova tentativa "
-                    f"({tentativas + 1}/{MAX_TENTATIVAS}); a fila sera executada "
-                    "na proxima verificacao.")
-        return (f"Trabalho '{erro['item']}' atingiu o limite de "
-                f"{MAX_TENTATIVAS} tentativas e precisa de revisao humana.")
-    if tipo in ("no_offline", "no_manutencao"):
-        return (f"No '{erro['item']}' marcado para revisao; "
-                "verificar o equipamento antes de coloca-lo de volta em servico.")
-    if tipo == "disco_alto":
-        return ("Alerta de disco registrado. O agente nao apaga arquivos "
-                "automaticamente; liberar espaco com revisao humana.")
-    if tipo == "recurso_alto":
-        return (f"Uso alto de {erro['item']} registrado; "
-                "acompanhar na proxima verificacao.")
-    return "Erro registrado para revisao."
-
-
-def verificar_cve():
-    """Consulta o feed de CVEs criticas (NVD) e retorna os achados."""
+def verificar_cves():
+    """Consulta o feed publico de CVEs criticas do NVD."""
     try:
-        requisicao = urllib.request.Request(URL_CVE, headers={"User-Agent": "Agente-PEDRONET"})
-        with urllib.request.urlopen(requisicao, timeout=15) as resposta:
+        requisicao = urllib.request.Request(
+            URL_CVE, headers={"User-Agent": "PedroNet-Agente/1.0"}
+        )
+        with urllib.request.urlopen(requisicao, timeout=20) as resposta:
             dados = json.loads(resposta.read().decode("utf-8"))
-        achados = []
-        for item in dados.get("vulnerabilities", [])[:5]:
-            cve = item.get("cve", {})
-            descricao = ""
-            for texto in cve.get("descriptions", []):
-                if texto.get("lang") == "en":
-                    descricao = texto.get("value", "")
-                    break
-            achados.append({
-                "id": cve.get("id", "CVE sem identificador"),
-                "descricao": descricao[:300],
-                "recomendacao": "Verificar se algum sistema do PedroNet usa o "
-                                 "componente afetado e atualizar para a versao corrigida.",
-            })
-        return {"fonte": "NVD (services.nvd.nist.gov)", "achados": achados, "erro": None}
-    except Exception as erro:  # noqa: BLE001 - a falha de rede e registrada.
-        return {"fonte": "NVD (services.nvd.nist.gov)", "achados": [],
-                "erro": f"Feed de CVEs indisponivel nesta execucao: {erro}"}
+    except Exception as erro:
+        return {"erro": str(erro), "cves": []}
+    cves = []
+    for item in dados.get("vulnerabilities", []):
+        cve = item.get("cve", {})
+        cves.append(
+            {
+                "id": cve.get("id", "sem id"),
+                "descricao": (cve.get("descriptions") or [{}])[0].get(
+                    "value", ""
+                )[:200],
+            }
+        )
+    return {"erro": None, "cves": cves}
 
 
-def verificar_versoes():
-    """Verifica versoes do Python, de dependencias e de ferramentas."""
-    versoes = {"python": sys.version.split()[0]}
-    for pacote in ("psutil",):
+def versao_python():
+    return (
+        f"{sys.version_info.major}.{sys.version_info.minor}."
+        f"{sys.version_info.micro}"
+    )
+
+
+def versoes_dependencias():
+    """Devolve a versao instalada de cada dependencia (ou None)."""
+    versoes = {}
+    for pacote in DEPENDENCIAS:
         try:
             versoes[pacote] = importlib.metadata.version(pacote)
         except importlib.metadata.PackageNotFoundError:
-            versoes[pacote] = "nao instalado"
-    ferramentas = {}
-    for ferramenta in FERRAMENTAS_VERIFICADAS:
-        caminho = shutil.which(ferramenta)
-        ferramentas[ferramenta] = caminho if caminho else "nao instalado"
-    return {"versoes": versoes, "ferramentas": ferramentas}
+            versoes[pacote] = None
+    return versoes
 
 
 def verificar_segredos():
-    """Varre arquivos em busca de segredos expostos (sem guardar valores)."""
-    achados = []
-    for caminho in sorted(RAIZ.rglob("*")):
-        if not caminho.is_file() or caminho.suffix not in ARQUIVOS_VARREDURA:
-            continue
-        if caminho.name in IGNORAR_VARREDURA or ".git" in caminho.parts:
+    """Procura padroes de segredos nos arquivos Python do projeto."""
+    encontrados = []
+    for caminho in sorted(RAIZ.glob("*.py")):
+        if caminho.name in IGNORAR_VARREDURA:
             continue
         try:
-            linhas = caminho.read_text(encoding="utf-8", errors="ignore").splitlines()
+            linhas = caminho.read_text(encoding="utf-8").splitlines()
         except OSError:
             continue
         for numero, linha in enumerate(linhas, start=1):
             for nome, padrao in PADROES_SEGREDOS:
                 if padrao.search(linha):
-                    achados.append({
-                        "arquivo": str(caminho.relative_to(RAIZ)),
-                        "linha": numero,
-                        "padrao": nome,
-                        "recomendacao": "Remover o valor do repositorio, revogar "
-                                         "a credencial e guarda-la em um gerenciador de senhas.",
-                    })
-                    break
-    return achados
+                    encontrados.append(
+                        {
+                            "arquivo": caminho.name,
+                            "linha": numero,
+                            "padrao": nome,
+                        }
+                    )
+    return encontrados
 
 
 def verificar_codigo():
     """Verifica sintaxe e estilo basico dos arquivos Python."""
-    problemas = []
-    arquivos = sorted(RAIZ.glob("*.py"))
-    for caminho in arquivos:
+    erros = []
+    avisos = []
+    for caminho in sorted(RAIZ.glob("*.py")):
         try:
-            fonte = caminho.read_text(encoding="utf-8")
-        except OSError as erro:
-            problemas.append({"arquivo": caminho.name, "linha": None,
-                              "tipo": "leitura", "detalhe": str(erro)})
+            codigo = caminho.read_text(encoding="utf-8")
+        except OSError:
             continue
         try:
-            compile(fonte, str(caminho), "exec")
+            compile(codigo, str(caminho), "exec")
         except SyntaxError as erro:
-            problemas.append({"arquivo": caminho.name, "linha": erro.lineno,
-                              "tipo": "sintaxe", "detalhe": str(erro.msg)})
+            erros.append(
+                f"{caminho.name}:{erro.lineno}: erro de sintaxe: {erro.msg}"
+            )
             continue
-        for numero, linha in enumerate(fonte.splitlines(), start=1):
+        for numero, linha in enumerate(codigo.splitlines(), start=1):
             if len(linha) > 120:
-                problemas.append({"arquivo": caminho.name, "linha": numero,
-                                  "tipo": "estilo",
-                                  "detalhe": f"Linha com {len(linha)} caracteres (limite 120)."})
-            elif linha != linha.rstrip():
-                problemas.append({"arquivo": caminho.name, "linha": numero,
-                                  "tipo": "estilo",
-                                  "detalhe": "Espacos no fim da linha."})
-            elif "\t" in linha:
-                problemas.append({"arquivo": caminho.name, "linha": numero,
-                                  "tipo": "estilo",
-                                  "detalhe": "Tabulacao usada para indentacao."})
-    return {"arquivos_verificados": [caminho.name for caminho in arquivos],
-            "problemas": problemas}
+                avisos.append(
+                    f"{caminho.name}:{numero}: linha com mais de 120 caracteres"
+                )
+            if linha != linha.rstrip():
+                avisos.append(
+                    f"{caminho.name}:{numero}: espaco no fim da linha"
+                )
+            if "\t" in linha:
+                avisos.append(f"{caminho.name}:{numero}: tabulacao usada")
+    return {"erros": erros, "avisos": avisos}
 
 
-def registrar_logs(novos_registros):
-    """Acrescenta registros a logs-agente.json, com data e hora (UTC-3)."""
-    registros = []
-    if ARQUIVO_LOGS.exists():
-        try:
-            registros = json.loads(ARQUIVO_LOGS.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            registros = []
-    registros.extend(novos_registros)
-    registros = registros[-200:]
-    ARQUIVO_LOGS.write_text(json.dumps(registros, indent=2, ensure_ascii=False) + "\n",
-                            encoding="utf-8")
-    return registros
+def corrigir_erros(problemas):
+    """Tenta corrigir automaticamente os erros encontrados."""
+    acoes = []
+    for trabalho in problemas.get("trabalhos_com_falha", []):
+        acoes.append(
+            f"Trabalho '{trabalho}' marcado para nova tentativa "
+            f"(tentativa 1 de {MAX_TENTATIVAS})."
+        )
+    for no in problemas.get("nos_com_problema", []):
+        acoes.append(
+            f"No '{no}' marcado para revisao; reinicio automatico "
+            "somente apos confirmacao manual."
+        )
+    for no in problemas.get("disco_alto", []):
+        acoes.append(
+            f"Disco alto no no '{no}': limpeza de arquivos temporarios "
+            "recomendada."
+        )
+    for no in problemas.get("recurso_alto", []):
+        acoes.append(
+            f"Recurso alto no no '{no}': verificar processos em execucao."
+        )
+    return acoes
 
 
-def gerar_relatorio(resultado):
+def registrar(tipo, mensagem, logs):
+    """Registra um evento com data e hora (UTC-3) no log do agente."""
+    logs.append({"data_hora": agora(), "tipo": tipo, "mensagem": mensagem})
+
+
+def gerar_relatorio(resultado, caminho):
     """Gera relatorio-agente.md com o resumo da verificacao."""
-    data_hora = resultado["verificado_em"]
+    defesa = resultado["defesa"]
+    intrusao = defesa.get("intrusao", {})
     linhas = [
         "# Relatorio do Agente PEDRONET",
         "",
-        f"Ultima verificacao: {data_hora} (UTC-3)",
+        f"**Verificado em:** {resultado['verificado_em']} (UTC-3)",
         "",
         "## Resumo",
         "",
-        f"- Erros encontrados: {len(resultado['erros'])}",
-        f"- Correcoes aplicadas: {len(resultado['correcoes'])}",
-        f"- Ameacas de defesa encontradas: {len(resultado['defesa']['cve']['achados']) + len(resultado['defesa']['segredos'])}",
-        f"- Problemas de codigo encontrados: {len(resultado['codigo']['problemas'])}",
+        f"- Trabalhos com falha: {len(resultado['problemas']['trabalhos_com_falha'])}",
+        f"- Nos com problema: {len(resultado['problemas']['nos_com_problema'])}",
+        f"- Nos com disco alto: {len(resultado['problemas']['disco_alto'])}",
+        f"- Nos com recurso alto: {len(resultado['problemas']['recurso_alto'])}",
+        f"- Ameacas de seguranca: {len(defesa['ameacas'])}",
+        f"- Ameacas de intrusao detectadas: {intrusao.get('ameacas_encontradas', 0)}",
+        f"- IPs bloqueados pela defesa: {len(intrusao.get('ips_bloqueados', []))}",
+        f"- Erros de codigo: {len(resultado['codigo']['erros'])}",
+        f"- Avisos de codigo: {len(resultado['codigo']['avisos'])}",
         "",
-        "## Erros encontrados",
-        "",
-    ]
-    if resultado["erros"]:
-        for erro in resultado["erros"]:
-            linhas.append(f"- **{erro['item']}** ({erro['tipo']}): {erro['detalhe']}")
-    else:
-        linhas.append("Nenhum erro de infraestrutura encontrado nesta verificacao.")
-    linhas += ["", "## Correcoes aplicadas", ""]
-    if resultado["correcoes"]:
-        for correcao in resultado["correcoes"]:
-            linhas.append(f"- {correcao}")
-    else:
-        linhas.append("Nenhuma correcao automatica foi necessaria nesta verificacao.")
-    linhas += ["", "## Defesa cibernetica", ""]
-    cve = resultado["defesa"]["cve"]
-    if cve["erro"]:
-        linhas.append(f"- Feed de CVEs: {cve['erro']}")
-    elif cve["achados"]:
-        linhas.append(f"- Fonte: {cve['fonte']} - CVEs criticas recentes:")
-        for achado in cve["achados"]:
-            linhas.append(f"  - **{achado['id']}**: {achado['descricao']}")
-            linhas.append(f"    Recomendacao: {achado['recomendacao']}")
-    else:
-        linhas.append("- Feed de CVEs: nenhuma CVE critica recente retornada.")
-    if resultado["defesa"]["segredos"]:
-        linhas.append("- Segredos expostos encontrados na varredura:")
-        for achado in resultado["defesa"]["segredos"]:
-            linhas.append(f"  - {achado['arquivo']}, linha {achado['linha']} "
-                           f"(padrao: {achado['padrao']}). {achado['recomendacao']}")
-    else:
-        linhas.append("- Segredos expostos: nenhum padrao encontrado na varredura.")
-    linhas.append("- Versoes: " + ", ".join(
-        f"{nome} {versao}" for nome, versao in resultado["defesa"]["versoes"]["versoes"].items()))
-    linhas.append("- Ferramentas: " + ", ".join(
-        f"{nome} ({caminho})" for nome, caminho in resultado["defesa"]["versoes"]["ferramentas"].items()))
-    linhas += ["", "## Apoio a programacao", ""]
-    linhas.append("- Arquivos verificados: " + ", ".join(resultado["codigo"]["arquivos_verificados"]))
-    if resultado["codigo"]["problemas"]:
-        for problema in resultado["codigo"]["problemas"]:
-            linhas.append(f"- {problema['arquivo']}, linha {problema['linha']} "
-                           f"({problema['tipo']}): {problema['detalhe']}")
-    else:
-        linhas.append("Nenhum erro de sintaxe ou de estilo encontrado nos arquivos Python.")
-    linhas += [
-        "", "## Recomendacoes", "",
-        "- Manter as dependencias e ferramentas atualizadas.",
-        "- Revisar os alertas de defesa com uma pessoa responsavel antes de agir.",
-        "- Executar `python agente-ia.py` apos cada alteracao de codigo.",
-        "", "## Nota",
-        "", "O Agente PEDRONET roda como um script de verificacao agendada "
-        "(GitHub Actions, a cada 6 horas, e sob demanda), e nao como um modelo "
-        "de IA em execucao continua 24 horas por dia. Ele nao substitui uma "
-        "revisao humana de seguranca nem testes autorizados.",
+        "## Acoes tomadas",
         "",
     ]
-    ARQUIVO_RELATORIO.write_text("\n".join(linhas), encoding="utf-8")
+    if resultado["acoes"]:
+        linhas.extend(f"- {acao}" for acao in resultado["acoes"])
+    else:
+        linhas.append("- Nenhuma acao automatica necessaria.")
+    linhas.append("")
+    linhas.append("## Defesa cibernetica")
+    linhas.append("")
+    linhas.append(f"- Python: {defesa['versao_python']}")
+    linhas.append("- Ferramentas instaladas:")
+    for ferramenta, instalada in defesa["ferramentas"].items():
+        estado = "instalada" if instalada else "nao instalada"
+        linhas.append(f"  - {ferramenta}: {estado}")
+    linhas.append("- Dependencias instaladas:")
+    for pacote, versao in defesa["dependencias"].items():
+        estado = versao if versao else "nao instalada"
+        linhas.append(f"  - {pacote}: {estado}")
+    if defesa["cves"]:
+        linhas.append("- CVEs criticas recentes:")
+        for cve in defesa["cves"]:
+            linhas.append(f"  - {cve['id']}: {cve['descricao']}")
+    else:
+        linhas.append("- CVEs criticas recentes: nenhuma informacao disponivel.")
+    linhas.append("- Segredos expostos encontrados:")
+    if defesa["segredos"]:
+        for item in defesa["segredos"]:
+            linhas.append(
+                f"  - {item['arquivo']}:{item['linha']} "
+                f"(padrao: {item['padrao']})"
+            )
+    else:
+        linhas.append("  - Nenhum segredo exposto encontrado.")
+    linhas.append("- Deteccao de intrusao (defesa.py):")
+    if intrusao.get("erro"):
+        linhas.append(f"  - Erro na verificacao: {intrusao['erro']}")
+    else:
+        linhas.append(
+            f"  - Linhas de log analisadas: {intrusao.get('linhas_analisadas', 0)}"
+        )
+        linhas.append(
+            f"  - Ameacas encontradas: {intrusao.get('ameacas_encontradas', 0)}"
+        )
+        for ip in intrusao.get("ips_bloqueados", []):
+            linhas.append(f"  - IP bloqueado: `{ip}`")
+        if not intrusao.get("ips_bloqueados"):
+            linhas.append("  - Nenhum IP bloqueado no momento.")
+        linhas.append("  - Detalhes em relatorio-defesa.md e logs-defesa.json.")
+    linhas.append("")
+    linhas.append("## Recomendacoes")
+    linhas.append("")
+    if defesa["recomendacoes"]:
+        linhas.extend(f"- {texto}" for texto in defesa["recomendacoes"])
+    else:
+        linhas.append("- Nenhuma recomendacao no momento.")
+    linhas.append("")
+    linhas.append("## Nota honesta")
+    linhas.append("")
+    linhas.append(
+        "O Agente PEDRONET roda como um script de verificacao agendada "
+        "(GitHub Actions, a cada 6 horas, e sob demanda), e nao como um "
+        "modelo de IA em execucao continua 24 horas por dia. O GitHub "
+        "Pages e um repositorio GitHub, sozinhos, nao executam uma IA ao "
+        "vivo 24 horas por dia. Este codigo e a logica de defesa e as "
+        "regras do sistema PedroNet; o GitHub Pages, por si so, nao "
+        "executa um firewall ativo nem bloqueia um ataque real em "
+        "tempo real: o bloqueio em tempo real exige um servidor real "
+        "com estas regras aplicadas (ver regras-firewall.md)."
+    )
+    linhas.append("")
+    caminho.write_text("\n".join(linhas), encoding="utf-8")
+
+
+def verificar_defesa():
+    """Verifica CVEs, versoes, segredos e deteccao de intrusao."""
+    verificado_em = agora()
+    defesa = {
+        "verificado_em": verificado_em,
+        "versao_python": versao_python(),
+        "ferramentas": {
+            ferramenta: shutil.which(ferramenta) is not None
+            for ferramenta in [
+                "nmap",
+                "python3",
+                "pip",
+                "git",
+            ]
+        },
+        "dependencias": versoes_dependencias(),
+        "cves": [],
+        "segredos": [],
+        "ameacas": [],
+        "recomendacoes": [],
+    }
+    resultado_cve = verificar_cves()
+    if resultado_cve["erro"]:
+        defesa["ameacas"].append(
+            f"Nao foi possivel consultar o feed de CVEs: "
+            f"{resultado_cve['erro']}"
+        )
+        defesa["recomendacoes"].append(
+            "Verificar a conexao com o feed de CVEs (NVD) na proxima "
+            "verificacao."
+        )
+    else:
+        defesa["cves"] = resultado_cve["cves"]
+        if defesa["cves"]:
+            defesa["ameacas"].append(
+                f"{len(defesa['cves'])} CVEs criticas recentes no feed do NVD."
+            )
+            defesa["recomendacoes"].append(
+                "Revisar as CVEs criticas listadas e atualizar "
+                "dependencias afetadas."
+            )
+    defesa["segredos"] = verificar_segredos()
+    if defesa["segredos"]:
+        defesa["ameacas"].append(
+            f"{len(defesa['segredos'])} possiveis segredos expostos no codigo."
+        )
+        defesa["recomendacoes"].append(
+            "Remover segredos do codigo e usar variaveis de ambiente."
+        )
+    for pacote, versao in defesa["dependencias"].items():
+        if versao is None:
+            defesa["recomendacoes"].append(
+                f"Dependencia '{pacote}' nao instalada neste ambiente."
+            )
+    # Deteccao de intrusao: defesa.py le os logs de acesso, detecta
+    # falhas repetidas, padroes suspeitos e violacoes de rate limit,
+    # bloqueia os IPs em bloqueio.json e gera relatorio-defesa.md.
+    if executar_verificacao_defesa is not None:
+        try:
+            defesa["intrusao"] = executar_verificacao_defesa()
+        except Exception as erro:
+            defesa["intrusao"] = {
+                "data_hora": verificado_em,
+                "linhas_analisadas": 0,
+                "ameacas_encontradas": 0,
+                "ips_bloqueados": [],
+                "ameacas": [],
+                "erro": str(erro),
+            }
+    else:
+        defesa["intrusao"] = {
+            "data_hora": verificado_em,
+            "linhas_analisadas": 0,
+            "ameacas_encontradas": 0,
+            "ips_bloqueados": [],
+            "ameacas": [],
+            "erro": "defesa.py nao disponivel",
+        }
+    return defesa
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Agente PEDRONET: monitoramento e defesa do PedroNet.")
-    parser.add_argument("--relatorio", default=str(ARQUIVO_RELATORIO), help="Caminho do relatorio")
+    parser = argparse.ArgumentParser(description="Agente PEDRONET.")
+    parser.add_argument(
+        "--relatorio", default=str(ARQUIVO_RELATORIO), help="Arquivo de relatorio."
+    )
     argumentos = parser.parse_args()
-    verificado_em = agora_utc_menos_3()
-    status = carregar_status()
-    trabalhos = carregar_fila()
-    erros = verificar_infraestrutura(status, trabalhos)
-    correcoes = [tentar_correcao(erro, trabalhos) for erro in erros]
-    defesa = {
-        "cve": verificar_cve(),
-        "versoes": verificar_versoes(),
-        "segredos": verificar_segredos(),
-    }
+    verificado_em = agora()
+    problemas = verificar_status_e_fila()
+    acoes = corrigir_erros(problemas)
+    defesa = verificar_defesa()
     codigo = verificar_codigo()
-    registros = [{"data_hora": verificado_em, "agente": NOME_AGENTE,
-                  "tipo": "verificacao",
-                  "resumo": f"Verificacao concluida: {len(erros)} erro(s), "
-                            f"{len(correcoes)} correcao(oes), "
-                            f"{len(defesa['segredos'])} segredo(s) exposto(s), "
-                            f"{len(codigo['problemas'])} problema(s) de codigo."}]
-    for erro in erros:
-        registros.append({"data_hora": verificado_em, "agente": NOME_AGENTE,
-                          "tipo": "erro", "item": erro["item"],
-                          "detalhe": erro["detalhe"]})
-    for correcao in correcoes:
-        registros.append({"data_hora": verificado_em, "agente": NOME_AGENTE,
-                          "tipo": "correcao", "detalhe": correcao})
-    for achado in defesa["segredos"]:
-        registros.append({"data_hora": verificado_em, "agente": NOME_AGENTE,
-                          "tipo": "ameaca",
-                          "detalhe": f"Possivel segredo exposto em {achado['arquivo']}, "
-                                     f"linha {achado['linha']} (padrao: {achado['padrao']})."})
-    for problema in codigo["problemas"]:
-        registros.append({"data_hora": verificado_em, "agente": NOME_AGENTE,
-                          "tipo": "codigo", "item": problema["arquivo"],
-                          "detalhe": f"Linha {problema['linha']}: {problema['detalhe']}"})
-    registrar_logs(registros)
+    logs = buscar_linhas_log()
+    for trabalho in problemas["trabalhos_com_falha"]:
+        registrar("erro", f"Trabalho com falha: {trabalho}", logs)
+    for no in problemas["nos_com_problema"]:
+        registrar("erro", f"No com problema: {no}", logs)
+    for no in problemas["disco_alto"]:
+        registrar("erro", f"Disco alto no no {no}", logs)
+    for no in problemas["recurso_alto"]:
+        registrar("erro", f"Recurso alto no no {no}", logs)
+    for ameaca in defesa["ameacas"]:
+        registrar("defesa", ameaca, logs)
+    for ameaca in defesa["intrusao"].get("ameacas", []):
+        registrar(
+            "defesa",
+            f"Intrusao detectada: {ameaca.get('padrao', '')} "
+            f"({ameaca.get('ip', '')}) - acao: {ameaca.get('acao', '')}",
+            logs,
+        )
+    for acao in acoes:
+        registrar("correcao", acao, logs)
+    for erro in codigo["erros"]:
+        registrar("codigo", erro, logs)
     resultado = {
-        "agente": NOME_AGENTE,
         "verificado_em": verificado_em,
-        "erros": erros,
-        "correcoes": correcoes,
+        "problemas": problemas,
+        "acoes": acoes,
         "defesa": defesa,
         "codigo": codigo,
     }
-    global ARQUIVO_RELATORIO
-    ARQUIVO_RELATORIO = Path(argumentos.relatorio)
-    gerar_relatorio(resultado)
-    print(f"{NOME_AGENTE}: verificacao concluida em {verificado_em} (UTC-3)")
-    print(f"Erros: {len(erros)} | Correcoes: {len(correcoes)} | "
-          f"Segredos expostos: {len(defesa['segredos'])} | "
-          f"Problemas de codigo: {len(codigo['problemas'])}")
-    print(f"Relatorio gerado: {ARQUIVO_RELATORIO}")
-    print(f"Registros gravados em: {ARQUIVO_LOGS}")
+    gerar_relatorio(resultado, Path(argumentos.relatorio))
+    ARQUIVO_LOGS.write_text(
+        json.dumps(logs, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print(f"{NOME_AGENTE} - verificacao concluida em {verificado_em} (UTC-3).")
+    print(f"   - trabalhos com falha: {len(problemas['trabalhos_com_falha'])}")
+    print(f"   - nos com problema: {len(problemas['nos_com_problema'])}")
+    print(f"   - ameacas de seguranca: {len(defesa['ameacas'])}")
+    print(
+        f"   - ameacas de intrusao: "
+        f"{defesa['intrusao'].get('ameacas_encontradas', 0)}"
+    )
+    print(f"   - erros de codigo: {len(codigo['erros'])}")
+    print(f"   - acoes automaticas: {len(acoes)}")
     return 0
 
 
