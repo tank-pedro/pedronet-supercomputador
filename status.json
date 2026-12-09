@@ -1,0 +1,78 @@
+{
+  "sistema": "PedroNet",
+  "atualizado_em": "2026-12-09T08:55:00-03:00",
+  "fuso_horario": "UTC-3 (America/Sao_Paulo)",
+  "origem": "agente.py",
+  "nos": [
+    {
+      "nome": "pedronet-recon",
+      "rack": "Rack A",
+      "cpu_nucleos": 4,
+      "memoria_gb": 16,
+      "status": "ativo",
+      "tipo": "real"
+    },
+    {
+      "nome": "no-01",
+      "rack": "Rack A",
+      "cpu_nucleos": 32,
+      "memoria_gb": 128,
+      "status": "ativo",
+      "tipo": "exemplo"
+    },
+    {
+      "nome": "no-02",
+      "rack": "Rack A",
+      "cpu_nucleos": 32,
+      "memoria_gb": 128,
+      "status": "ativo",
+      "tipo": "exemplo"
+    },
+    {
+      "nome": "no-03",
+      "rack": "Rack B",
+      "cpu_nucleos": 64,
+      "memoria_gb": 256,
+      "status": "ativo",
+      "tipo": "exemplo"
+    }
+  ],
+  "trabalhos": [
+    {
+      "titulo": "Relatorio mensal de exemplo",
+      "prioridade": "alta",
+      "status": "em execucao",
+      "tipo": "exemplo"
+    },
+    {
+      "titulo": "Organizacao de arquivos de exemplo",
+      "prioridade": "media",
+      "status": "em fila",
+      "tipo": "exemplo"
+    },
+    {
+      "titulo": "Backup de exemplo",
+      "prioridade": "baixa",
+      "status": "em fila",
+      "tipo": "exemplo"
+    }
+  ],
+  "armazenamento": {
+    "total_gb": 512,
+    "usado_gb": 128,
+    "livre_gb": 384,
+    "uso_percentual": 25.0,
+    "caminho": "/",
+    "tipo": "real",
+    "fonte": "shutil.disk_usage"
+  },
+  "recursos_locais": {
+    "cpu_percentual": 12.5,
+    "cpu_nucleos": 4,
+    "memoria_total_gb": 16,
+    "memoria_usada_gb": 6.4,
+    "memoria_percentual": 40.0,
+    "tipo": "real",
+    "fonte": "psutil"
+  }
+}
