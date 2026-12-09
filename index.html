@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supercomputador PedroNet - Painel</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; background: #0b1220; color: #e5e7eb; }
+header { background: #111827; padding: 24px; text-align: center; }
+h1 { margin: 0; color: #38bdf8; }
+main { max-width: 900px; margin: 0 auto; padding: 24px; }
+section { background: #1f2937; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+h2 { color: #38bdf8; margin-top: 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid #374151; padding: 8px; text-align: left; }
+.ativo { color: #4ade80; }
+.manutencao { color: #facc15; }
+.aviso { background: #78350f; border-radius: 8px; padding: 12px; }
+a { color: #38bdf8; }
+</style>
+</head>
+<body>
+<header>
+<h1>Supercomputador PedroNet - Painel</h1>
+<p>Sistema PedroNet de supercomputador: painel, organização de trabalhos e nuvem de arquivos.</p>
+</header>
+<main>
+<section class="aviso">
+<p><strong>Aviso:</strong> todos os dados deste painel são dados de exemplo, inventados apenas para demonstrar o sistema. Nenhum dado real de cliente está aqui.</p>
+<p>O código deste sistema é real e roda localmente e no GitHub; a máquina física da foto é uma referência e não está conectada como servidor.</p>
+</section>
+<section>
+<h2>Nós / Racks</h2>
+<table>
+<tr><th>Nó</th><th>Rack</th><th>CPU</th><th>Memória</th><th>Status</th></tr>
+<tr><td>no-01</td><td>Rack A</td><td>32 núcleos</td><td>128 GB</td><td class="ativo">ativo</td></tr>
+<tr><td>no-02</td><td>Rack A</td><td>32 núcleos</td><td>128 GB</td><td class="ativo">ativo</td></tr>
+<tr><td>no-03</td><td>Rack B</td><td>64 núcleos</td><td>256 GB</td><td class="ativo">ativo</td></tr>
+<tr><td>no-04</td><td>Rack B</td><td>64 núcleos</td><td>256 GB</td><td class="manutencao">manutenção</td></tr>
+</table>
+</section>
+<section>
+<h2>Trabalhos na fila</h2>
+<table>
+<tr><th>Trabalho</th><th>Nó</th><th>Prioridade</th><th>Status</th></tr>
+<tr><td>Relatório mensal de exemplo</td><td>no-01</td><td>alta</td><td>em execução</td></tr>
+<tr><td>Organização de arquivos de exemplo</td><td>no-02</td><td>média</td><td>em fila</td></tr>
+<tr><td>Backup de exemplo</td><td>no-03</td><td>baixa</td><td>em fila</td></tr>
+<tr><td>Resumo de dados de exemplo</td><td>no-03</td><td>média</td><td>concluído</td></tr>
+</table>
+</section>
+<section>
+<h2>Armazenamento</h2>
+<p>Armazenamento usado (exemplo): <strong>120 GB de 500 GB</strong>.</p>
+<p>Os arquivos de trabalho ficam organizados neste repositório GitHub, a nuvem de arquivos da PedroNet.</p>
+</section>
+<section>
+<h2>Ferramentas</h2>
+<p>O sistema inclui ferramentas de monitoramento, fila de trabalhos, agendamento, armazenamento, backup, segurança, rede, logs, usuários e permissões, banco de dados e análise.</p>
+<ul>
+<li>Monitoramento: CPU, memória, temperatura, energia, rede e discos</li>
+<li>Fila de trabalhos e agendamento</li>
+<li>Armazenamento, nuvem e backup</li>
+<li>Segurança, rede e logs</li>
+<li>Usuários e permissões</li>
+<li>Banco de dados e ferramentas de análise</li>
+</ul>
+<p>Lista completa: <a href="ferramentas.md">ferramentas.md</a> — módulo em Python: <a href="ferramentas.py">ferramentas.py</a>.</p>
+</section>
+</main>
+</body>
+</html>
