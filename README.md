@@ -68,7 +68,8 @@ O painel separa claramente os dois tipos de dados, com selos em cada item:
 - `logs-agente.json` — registro de cada erro, ameaça e correção do Agente PEDRONET, com data e hora (UTC-3).
 - `relatorio-agente.md` — relatório do Agente PEDRONET: erros, correções, defesa e código.
 - `.github/workflows/agente.yml` — fluxo do GitHub Actions que executa o Agente PEDRONET a cada 6 horas e sob demanda.
-- `sistema.py` — sistema em Python com banco SQLite local. Os exemplos só são inseridos quando as tabelas estão vazias, com verificação de existência e `INSERT OR IGNORE`; executar várias vezes não duplica registros.
+- `sistema.py` — sistema em Python com banco SQLite local. Os exemplos só são inseridos quando as tabelas estão vazias, com verificação de existência e `INSERT OR IGNORE`; executar várias vezes não duplica registros. - `sistema-anonymous.md` — Sistema atual de anonimato: Tails OS, Whonix e Qubes OS, e o Anonymous-OS de 2012, descontinuado e não confiável. Veja [sistema-anonymous.md](sistema-anonymous.md).
+- 
 - `fila.py` — fila de trabalhos em SQLite, com estados, prioridades, tentativas e cancelamento.
 - `seguranca.md` — requisitos de autenticação, permissões, registros e backup antes de qualquer dado de cliente ser armazenado.
 - `dados-exemplo.json` — trabalhos e nós de exemplo.
@@ -114,3 +115,12 @@ python defesa.py
 ```
 
 **Nota honesta:** este código é a lógica de defesa e as regras do sistema PedroNet; o GitHub Pages, por si só, não executa um firewall ativo nem bloqueia um ataque real em tempo real — o bloqueio em tempo real exige um servidor real com estas regras aplicadas.
+
+
+## Sistema atual de anonimato - Tails OS
+
+Não existe um único sistema oficial atual do Anonymous. O que ativistas e pessoas ligadas ao Anonymous usam hoje para anonimato é o **Tails OS**: mantido, atualizado, baseado em Tor e amnésico, com Tor Browser, Tor e armazenamento persistente cifrado. Veja [sistema-anonymous.md](sistema-anonymous.md).
+
+Para usuários avançados, há também o **Whonix** e o **Qubes OS**. Para estudo autorizado de segurança, há o **Kali Linux** e o **Parrot OS**, sempre a partir das fontes oficiais.
+
+**Aviso:** não baixe nem instale nenhuma imagem de sistema operacional. O Anonymous-OS de 2012, baseado no Ubuntu 11.10, foi descontinuado, não era oficial e foi suspenso pelo SourceForge após alertas de que poderia estar envolvido com trojans.
