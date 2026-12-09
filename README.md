@@ -12,6 +12,31 @@ O Supercomputador PedroNet é o painel de gestão de infraestrutura da PedroNet,
 
 O código deste sistema é real e roda localmente e no GitHub; a máquina física da foto é uma referência e não está conectada como servidor.
 
+## Agente PEDRONET — IA PEDRONET
+
+O **Agente PEDRONET** (IA PEDRONET) é o agente de monitoramento do PedroNet. A cada verificação, ele lê `status.json` e a fila de trabalhos, procura erros e tenta corrigir os erros comuns sozinho:
+
+- **Monitoramento:** trabalhos com falha, nós fora do ar ou em manutenção, disco e armazenamento alto, CPU ou memória alta.
+- **Correção automática:** tenta novamente um trabalho com falha (até 3 tentativas), reinicia um trabalho parado e marca um nó com problema para revisão.
+- **Registro:** cada erro, cada ameaça e cada correção é registrado em `logs-agente.json`, com data e hora (UTC-3), e o resumo da verificação é gerado em `relatorio-agente.md`. O painel mostra o status do agente, a última verificação, os erros encontrados e as correções aplicadas.
+- **Execução agendada:** o agente roda a cada 6 horas no GitHub Actions (`.github/workflows/agente.yml`) e sob demanda, na aba Actions. Para rodar localmente: `python agente-ia.py`.
+
+**Nota honesta:** o Agente PEDRONET roda como um script de verificação agendada, e não como um modelo de IA em execução contínua 24 horas por dia. O GitHub Pages e um repositório GitHub, sozinhos, não executam uma IA ao vivo 24 horas por dia. O agente não usa nenhum modelo com nome próprio e não substitui uma revisão humana de segurança nem testes autorizados.
+
+### Defesa cibernética
+
+- **Feed de CVEs:** o agente consulta o feed de CVEs críticas do NVD (National Vulnerability Database) e lista as CVEs recentes, com recomendações de atualização dos componentes afetados. Se o feed estiver indisponível, o fato é registrado nos logs.
+- **Versões:** verifica a versão do Python, de dependências (psutil) e a presença das ferramentas subfinder, httpx, katana, nuclei e nmap, para identificar ferramentas ausentes ou desatualizadas.
+- **Segredos expostos:** varre os arquivos do repositório em busca de padrões de senhas, tokens e chaves de API expostos no código. A varredura registra somente o arquivo, a linha e o nome do padrão; os valores encontrados nunca são guardados em logs nem no relatório.
+- **Recomendações:** cada achado de defesa vem com uma recomendação, como atualizar o componente afetado, revogar a credencial exposta e guardá-la em um gerenciador de senhas.
+- O agente não executa testes de invasão e não substitui uma revisão humana de segurança nem testes autorizados.
+
+### Apoio a programação
+
+- **Sintaxe:** verifica todos os arquivos Python do repositório e aponta arquivos com erro de sintaxe, com o nome do arquivo e a linha.
+- **Estilo básico:** aponta linhas com mais de 120 caracteres, espaços no fim da linha e tabulações usadas para indentação.
+- Os problemas encontrados aparecem em `relatorio-agente.md` e na seção Agente PEDRONET do painel.
+
 ## Dados reais x dados de exemplo
 
 O painel separa claramente os dois tipos de dados, com selos em cada item:
@@ -27,6 +52,7 @@ O painel separa claramente os dois tipos de dados, com selos em cada item:
 
 ## O que o painel mostra
 
+- **Agente PEDRONET:** status do agente, última verificação, erros encontrados, correções aplicadas, ameaças de defesa e recomendações, lidos de `logs-agente.json`.
 - **Nós e racks:** o painel (`index.html`) mostra os nós, com CPU, memória e status.
 - **Trabalhos e filas:** trabalhos organizados em fila, com prioridade e status (`na fila`, `em execução`, `concluído`, `falhou`, `cancelado`). A fila é gerenciada por `fila.py`, em SQLite.
 - **Status em tempo real:** `index.html` lê `status.json` com JavaScript (`fetch`) e mostra a última atualização (UTC-3), os recursos locais e o armazenamento.
@@ -34,10 +60,14 @@ O painel separa claramente os dois tipos de dados, com selos em cada item:
 
 ## Arquivos
 
-- `index.html` — painel do Supercomputador PedroNet, com leitura de `status.json`.
+- `index.html` — painel do Supercomputador PedroNet, com leitura de `status.json` e de `logs-agente.json`.
 - `painel.png` — captura do painel em funcionamento no GitHub Pages.
 - `status.json` — status gerado pelo agente, com nós, trabalhos, armazenamento e última atualização (UTC-3). Cada item tem `"tipo": "real"` ou `"tipo": "exemplo"`.
 - `agente.py` — agente que coleta CPU, memória e disco localmente (psutil, ou fallback marcado) e grava `status.json`.
+- `agente-ia.py` — Agente PEDRONET: monitoramento, correção automática, defesa cibernética e apoio a programação; grava `logs-agente.json` e `relatorio-agente.md`.
+- `logs-agente.json` — registro de cada erro, ameaça e correção do Agente PEDRONET, com data e hora (UTC-3).
+- `relatorio-agente.md` — relatório do Agente PEDRONET: erros, correções, defesa e código.
+- `.github/workflows/agente.yml` — fluxo do GitHub Actions que executa o Agente PEDRONET a cada 6 horas e sob demanda.
 - `sistema.py` — sistema em Python com banco SQLite local. Os exemplos só são inseridos quando as tabelas estão vazias, com verificação de existência e `INSERT OR IGNORE`; executar várias vezes não duplica registros.
 - `fila.py` — fila de trabalhos em SQLite, com estados, prioridades, tentativas e cancelamento.
 - `seguranca.md` — requisitos de autenticação, permissões, registros e backup antes de qualquer dado de cliente ser armazenado.
@@ -52,6 +82,7 @@ O painel separa claramente os dois tipos de dados, com selos em cada item:
 ```bash
 python sistema.py
 python agente.py
+python agente-ia.py
 python fila.py listar
 python fila.py adicionar "Titulo do trabalho" --prioridade alta
 python fila.py executar
@@ -59,6 +90,7 @@ python fila.py executar
 
 - `python sistema.py` cria ou atualiza o banco local `supercomputador.db`, com as tabelas `trabalhos` e `nos`.
 - `python agente.py` coleta o status local e grava `status.json`. Para atualizar o painel publicado, publique o `status.json` gerado.
+- `python agente-ia.py` executa a verificação do Agente PEDRONET e grava `logs-agente.json` e `relatorio-agente.md`.
 - `python fila.py` gerencia a fila de trabalhos em `fila.db`.
 
 ## Segurança
