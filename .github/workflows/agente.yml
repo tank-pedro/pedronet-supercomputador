@@ -1,0 +1,49 @@
+# Agente PEDRONET - verificacao agendada do PedroNet
+#
+# O Agente PEDRONET roda como um script de verificacao agendada
+# (a cada 6 horas e sob demanda), e nao como um modelo de IA em
+# execucao continua 24 horas por dia. A cada execucao, o fluxo
+# atualiza o status, roda o agente de monitoramento e defesa e
+# publica os registros e o relatorio no repositorio.
+#
+# Execucao manual: aba Actions > Agente PEDRONET > Run workflow.
+
+name: Agente PEDRONET
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  agente:
+    name: Verificacao do Agente PEDRONET
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar o Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install psutil
+
+      - name: Atualizar o status local
+        run: python agente.py
+
+      - name: Executar o Agente PEDRONET
+        run: python agente-ia.py
+
+      - name: Publicar status, registros e relatorio
+        run: |
+          git config user.name "Agente PEDRONET"
+          git config user.email "agente-pedronet@users.noreply.github.com"
+          git add status.json logs-agente.json relatorio-agente.md
+          git diff --cached --quiet || git commit -m "Agente PEDRONET: atualizacao automatica de status e relatorio"
+          git push
