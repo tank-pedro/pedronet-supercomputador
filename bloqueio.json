@@ -1,0 +1,13 @@
+{
+  "versao": 1,
+  "atualizado_em": "2026-12-09T09:36:00-03:00",
+  "descricao": "Lista de bloqueio de IPs do PedroNet. Gerenciada por defesa.py: endereços com falhas repetidas de acesso, violação de rate limit ou padrões suspeitos são incluídos aqui com motivo, data e expiração.",
+  "formato": {
+    "ip": "Endereço IPv4 ou IPv6 bloqueado (string)",
+    "motivo": "Motivo do bloqueio (string)",
+    "data": "Data e hora do bloqueio, formato ISO 8601 com fuso -03:00 (string)",
+    "expiracao": "Data e hora em que o bloqueio expira, formato ISO 8601 com fuso -03:00 (string)"
+  },
+  "total_bloqueados": 0,
+  "bloqueados": []
+}
