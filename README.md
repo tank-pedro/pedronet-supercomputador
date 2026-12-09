@@ -68,11 +68,13 @@ O painel separa claramente os dois tipos de dados, com selos em cada item:
 - `logs-agente.json` — registro de cada erro, ameaça e correção do Agente PEDRONET, com data e hora (UTC-3).
 - `relatorio-agente.md` — relatório do Agente PEDRONET: erros, correções, defesa e código.
 - `.github/workflows/agente.yml` — fluxo do GitHub Actions que executa o Agente PEDRONET a cada 6 horas e sob demanda.
-- `sistema.py` — sistema em Python com banco SQLite local. Os exemplos só são inseridos quando as tabelas estão vazias, com verificação de existência e `INSERT OR IGNORE`; executar várias vezes não duplica registros. - `sistema-anonymous.md` — Sistema atual de anonimato: Tails OS, Whonix e Qubes OS, e o Anonymous-OS de 2012, descontinuado e não confiável. Veja [sistema-anonymous.md](sistema-anonymous.md).
+- `sistema.py` — sistema em Python com banco SQLite local. Os exemplos só são inseridos quando as tabelas estão vazias, com verificação de existência e `INSERT OR IGNORE`; executar várias vezes não duplica registros.
+- `sistema-anonymous.md` — Sistema atual de anonimato: Tails OS, Whonix e Qubes OS, e o Anonymous-OS de 2012, descontinuado e não confiável. Veja [sistema-anonymous.md](sistema-anonymous.md).
 - 
-- `fila.py` — fila de trabalhos em SQLite, com estados, prioridades, tentativas e cancelamento.
+- 
+ - `fila.py` — fila de trabalhos em SQLite, com estados, prioridades, tentativas e cancelamento.
 - `seguranca.md` — requisitos de autenticação, permissões, registros e backup antes de qualquer dado de cliente ser armazenado.
-- `dados-exemplo.json` — trabalhos e nós de exemplo.
+- `dados-exemplo.json` — dados de exemplo para desenvolvimento, sem dados reais de clientes.
 - `schema.sql` — criação das tabelas `trabalhos` e `nos`.
 - `ferramentas.md` — lista das ferramentas do sistema, por área.
 - `ferramentas.py` — módulo Python que lista as ferramentas e imprime o status de exemplo.
@@ -95,7 +97,6 @@ python fila.py executar
 - `python fila.py` gerencia a fila de trabalhos em `fila.db`.
 
 ## Segurança
-
 Antes de armazenar qualquer dado de cliente, é preciso cumprir todos os requisitos de [seguranca.md](seguranca.md): autenticação com dois fatores, permissões mínimas, registros de acesso e backup automático, cifrado e com restauração testada. O GitHub não deve ser usado para arquivos privados de clientes.
 
 
@@ -106,7 +107,7 @@ Antes de armazenar qualquer dado de cliente, é preciso cumprir todos os requisi
 - **Registro (`logs-defesa.json`):** cada evento de defesa é registrado com data e hora, IP, padrão detectado e ação tomada.
 - **Relatório (`relatorio-defesa.md`):** gerado por `defesa.py` a cada verificação, com resumo, ameaças por padrão e IPs bloqueados.
 - **Regras de firewall (`regras-firewall.md`):** liberar somente as portas necessárias (22/SSH restrito, 80 e 443), negar toda a demais entrada, limitar tentativas de login e bloquear falhas repetidas, com passos de implantação em servidor real (UFW, fail2ban, atualizações e SSH somente com chave).
-- **Agente integrado:** o `agente-ia.py` chama `defesa.py` em sua verificação de defesa, e o painel (`index.html`) mostra a seção "Defesa Cibernética" com a última verificação de defesa, os IPs bloqueados, as ameaças encontradas e o link para `relatorio-defesa.md`.
+  **Agente integrado:** o `agente-ia.py` chama `defesa.py` em sua verificação de defesa, e o painel (`index.html`) mostra a seção "Defesa Cibernética" com a última verificação de defesa, os IPs bloqueados, as ameaças encontradas e o link para `relatorio-defesa.md`.
 
 Para executar a verificação de defesa:
 
@@ -115,7 +116,6 @@ python defesa.py
 ```
 
 **Nota honesta:** este código é a lógica de defesa e as regras do sistema PedroNet; o GitHub Pages, por si só, não executa um firewall ativo nem bloqueia um ataque real em tempo real — o bloqueio em tempo real exige um servidor real com estas regras aplicadas.
-
 
 ## Sistema atual de anonimato - Tails OS
 
