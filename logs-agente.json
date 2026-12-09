@@ -22,5 +22,10 @@
     "agente": "Agente PEDRONET",
     "tipo": "verificacao",
     "detalhe": "Codigo: arquivos Python verificados sem erros de sintaxe e sem problemas de estilo registrados."
+  },
+  {
+    "data_hora": "2026-12-09 15:54:20",
+    "tipo": "defesa",
+    "mensagem": "5 CVEs criticas recentes no feed do NVD."
   }
 ]
