@@ -1,87 +1,79 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Supercomputador PedroNet - Painel</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PedroNet — Supercomputador</title>
 <style>
-body{font-family:Arial,sans-serif;margin:0;background:#0b1220;color:#e5e7eb;}
-header{background:#111827;padding:24px;text-align:center;}
-h1{margin:0;color:#38bdf8;}
-main{max-width:900px;margin:0 auto;padding:24px;}
-section{background:#1f2937;border-radius:12px;padding:20px;margin-bottom:20px;}
-h2{color:#38bdf8;margin-top:0;}
-table{width:100%;border-collapse:collapse;}
-th,td{border-bottom:1px solid #374151;padding:8px;text-align:left;}
-.ativo{color:#4ade80;}
-.manutencao{color:#facc15;}
-.aviso{background:#78350f;border-radius:8px;padding:12px;}
-.badge-real{display:inline-block;background:#166534;color:#dcfce7;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold;}
-.badge-exemplo{display:inline-block;background:#854d0e;color:#fef9c3;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold;}
-a{color:#38bdf8;}
-#ultima-atualizacao{font-weight:bold;}
-#status-erro{color:#fca5a5;}
-#agente-erros,#agente-correcoes,#agente-defesa{white-space:pre-line;}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e6edf3;margin:0;line-height:1.6}
+a{color:#7dd3fc}
+header{padding:28px 20px 18px;background:#0f1f3d}
+header h1{margin:0 0 6px;font-size:34px}
+header p{margin:0;color:#b6c4d6}
+main{max-width:980px;margin:0 auto;padding:18px 20px 40px}
+section{background:#111c31;border:1px solid #24365a;border-radius:12px;padding:18px;margin:16px 0}
+h2{margin:0 0 8px;font-size:22px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #24365a;padding:8px;text-align:left;vertical-align:top}
+th{background:#16294a}
+.aviso{background:#3a2b00;border:1px solid #8a6d00;color:#ffe08a;border-radius:10px;padding:12px 14px;margin:16px 0}
+.badge-real,.badge-exemplo{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px}
+.badge-real{background:#14532d;color:#bbf7d0}
+.badge-exemplo{background:#3f3f46;color:#e4e4e7}
+.muted{color:#9fb0c3}
+pre{white-space:pre-wrap;background:#0b1220;border:1px solid #24365a;border-radius:8px;padding:10px}
 </style>
 </head>
 <body>
 <header>
-<h1>Supercomputador PedroNet - Painel</h1>
-<p>Sistema PedroNet de supercomputador: painel, organização de trabalhos e nuvem de arquivos.</p>
-<p id="ultima-atualizacao">Última atualização: carregando status…</p>
-<p id="status-erro"></p>
+<h1>PedroNet — Supercomputador</h1>
+<p>Painel público do PedroNet: o que é real, o que é exemplo e o que o Agente PEDRONET verificou.</p>
 </header>
 <main>
-<section class="aviso">
-<p><strong>Aviso:</strong> os demais dados deste painel são dados de exemplo, inventados apenas para demonstrar o sistema. Nenhum dado real de cliente está aqui. O trabalho <strong>pedronet-recon</strong> é um trabalho real.</p>
-<p>O código deste sistema é real e roda localmente e no GitHub; a máquina física da foto é uma referência e não está conectada como servidor.</p>
+<p class="aviso">Aviso de honestidade: este painel mostra o que é <strong>real</strong> e o que é <strong>exemplo</strong>. Valores marcados como EXEMPLO são ilustrativos e não são medições reais. O GitHub Pages não executa um supercomputador de verdade, nem uma IA ao vivo 24 horas por dia.</p>
+<section>
+<h2>Agente PEDRONET</h2>
+<p id="agente-status">Agente PEDRONET: carregando logs…</p>
+<p id="agente-ultima" class="muted">Última verificação: carregando…</p>
+<pre id="agente-erros">Erros encontrados: carregando…</pre>
+<pre id="agente-correcoes">Correções aplicadas: carregando…</pre>
+<pre id="agente-defesa">Defesa cibernética: carregando…</pre>
+<p>Relatório completo: <a href="relatorio-agente.md">relatorio-agente.md</a> · Registros: <a href="logs-agente.json">logs-agente.json</a> · Segurança: <a href="seguranca.md">seguranca.md</a></p>
+</section>
+<section id="defesa">
+<h2>Defesa Cibernética</h2>
+<p>Detecção de intrusão do PedroNet (<a href="defesa.py">defesa.py</a>): lê os logs de acesso, detecta falhas repetidas de acesso, padrões suspeitos e violações de rate limit, e bloqueia os IPs em <a href="bloqueio.json">bloqueio.json</a>.</p>
+<p>Última verificação de defesa: <strong id="defesa-data">carregando…</strong></p>
+<p>IPs bloqueados: <strong id="defesa-bloqueados">carregando…</strong></p>
+<p>Ameaças encontradas: <strong id="defesa-ameacas">carregando…</strong></p>
+<pre id="defesa-lista">IPs bloqueados: carregando…</pre>
+<p>Relatório completo: <a href="relatorio-defesa.md">relatorio-defesa.md</a> · Eventos registrados: <a href="logs-defesa.json">logs-defesa.json</a> · Lista de bloqueio: <a href="bloqueio.json">bloqueio.json</a> · Regras de firewall: <a href="regras-firewall.md">regras-firewall.md</a></p>
+<p class="muted">O GitHub Pages, por si só, não executa um firewall ativo nem bloqueia um ataque real em tempo real: o bloqueio em tempo real exige um servidor real com estas regras aplicadas.</p>
 </section>
 <section>
-<h2>Agente PEDRONET <span class="badge-real">IA PEDRONET</span></h2>
-<p id="agente-status">Agente PEDRONET: carregando logs-agente.json…</p>
-<p id="agente-ultima"></p>
-<p id="agente-erros"></p>
-<p id="agente-correcoes"></p>
-<p id="agente-defesa"></p>
-<p id="agente-recomendacoes">Recomendações: manter dependências e ferramentas atualizadas e revisar os alertas de defesa com uma pessoa responsável antes de agir.</p>
-<p>Relatório completo: <a href="relatorio-agente.md">relatorio-agente.md</a> — gerado por <code>agente-ia.py</code> a cada verificação (a cada 6 horas no GitHub Actions e sob demanda). O Agente PEDRONET roda como um script de verificação agendada, e não como um modelo de IA em execução contínua 24 horas por dia. Ele não substitui uma revisão humana de segurança nem testes autorizados.</p>
+<h2>Trabalho real: pedronet-recon</h2>
+<p>O trabalho <strong>pedronet-recon</strong> foi verificado pelo Agente PEDRONET e está registrado no <a href="status.json">status.json</a> e no <a href="relatorio-agente.md">relatorio-agente.md</a>.</p>
+<p>Última atualização: <span id="ultima-atualizacao">carregando status…</span></p>
+<p id="status-erro" class="muted"></p>
 </section>
 <section>
-<h2>Trabalho real: pedronet-recon <span class="badge-real">REAL</span></h2>
-<p><a href="https://github.com/tank-pedro/pedronet-recon">pedronet-recon</a> — Ferramenta PedroNet que organiza subfinder, https, katana e nuclei.</p>
-<p>Os outros trabalhos deste painel são dados de exemplo.</p>
-</section>
-<section>
-<h2>Status em tempo real — dados reais <span class="badge-real">REAL</span></h2>
-<p id="recursos-locais">Recursos locais: carregando status.json…</p>
-</section>
-<section>
-<h2>Nós / Racks</h2>
+<h2>Status em tempo real</h2>
+<p id="recursos-locais">Recursos locais: carregando…</p>
 <table>
-<thead><tr><th>Nó</th><th>Rack</th><th>CPU</th><th>Memória</th><th>Status</th><th>Origem</th></tr></thead>
+<thead><tr><th>Nó</th><th>Rack</th><th>CPU</th><th>Memória</th><th>Disco</th><th>Status</th><th>Tipo</th></tr></thead>
 <tbody id="tabela-nos">
-<tr><td>pedronet-recon</td><td>Rack A</td><td>4 núcleos</td><td>16 GB</td><td class="ativo">ativo</td><td><span class="badge-real">REAL</span></td></tr>
-<tr><td>no-01</td><td>Rack A</td><td>32 núcleos</td><td>128 GB</td><td class="ativo">ativo</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
-<tr><td>no-02</td><td>Rack A</td><td>32 núcleos</td><td>128 GB</td><td class="ativo">ativo</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
-<tr><td>no-03</td><td>Rack B</td><td>64 núcleos</td><td>256 GB</td><td class="ativo">ativo</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
-<tr><td>no-04</td><td>Rack B</td><td>64 núcleos</td><td>256 GB</td><td class="manutencao">manutenção</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
+<tr><td>no-01</td><td>rack-a</td><td>16 núcleos</td><td>64 GB</td><td>1 TB</td><td>online</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
 </tbody>
 </table>
-<p>Dados com o selo <span class="badge-real">REAL</span> foram medidos pelo agente (<code>agente.py</code>) no equipamento local. Dados com o selo <span class="badge-exemplo">EXEMPLO</span> são apenas para demonstração.</p>
 </section>
 <section>
-<h2>Trabalhos na fila</h2>
+<h2>Trabalhos</h2>
 <table>
-<thead><tr><th>Trabalho</th><th>Prioridade</th><th>Status</th><th>Origem</th></tr></thead>
+<thead><tr><th>Título</th><th>Prioridade</th><th>Status</th><th>Tipo</th></tr></thead>
 <tbody id="tabela-trabalhos">
-<tr><td><a href="https://github.com/tank-pedro/pedronet-recon">pedronet-recon</a> — Ferramenta PedroNet</td><td>alta</td><td>em execução</td><td><span class="badge-real">REAL</span></td></tr>
-<tr><td>Relatório mensal de exemplo</td><td>alta</td><td>em execução</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
-<tr><td>Organização de arquivos de exemplo</td><td>média</td><td>em fila</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
-<tr><td>Backup de exemplo</td><td>baixa</td><td>em fila</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
-<tr><td>Resumo de dados de exemplo</td><td>média</td><td>concluído</td><td><span class="badge-exemplo">EXEMPLO</span></td></tr>
+<tr><td>pedronet-recon</td><td>alta</td><td>concluído</td><td><span class="badge-real">REAL</span></td></tr>
 </tbody>
 </table>
-<p>Os trabalhos de exemplo são gerenciados pela fila em <code>fila.py</code>, com estados na fila, em execução, concluído, falhou e cancelado.</p>
 </section>
 <section>
 <h2>Armazenamento</h2>
@@ -90,83 +82,98 @@ a{color:#38bdf8;}
 </section>
 <section>
 <h2>Ferramentas</h2>
-<p>O sistema inclui ferramentas de monitoramento, fila de trabalhos, agendamento, armazenamento, backup e rede. Veja <a href="ferramentas.md">ferramentas.md</a>, <a href="rede.md">rede.md</a> e <a href="seguranca.md">seguranca.md</a>.</p>
-<p>Para atualizar este painel, execute <code>python agente.py</code> e <code>python agente-ia.py</code> e publique o <code>status.json</code>, o <code>logs-agente.json</code> e o <code>relatorio-agente.md</code> gerados.</p>
+<p>O sistema inclui ferramentas de monitoramento, fila de trabalhos, agendamento, armazenamento, backup e suporte a programação. Veja <a href="ferramentas.md">ferramentas.md</a> e <a href="rede.md">rede.md</a>.</p>
+<p>Para atualizar este painel, execute <code>python agente.py</code> e <code>python agente-ia.py</code>.</p>
 </section>
 </main>
 <script>
-function selo(tipo) {
-  if (tipo === 'real') return '<span class="badge-real">REAL</span>';
-  return '<span class="badge-exemplo">EXEMPLO</span>';
+function selo(tipo){
+if(tipo==='real')return '<span class="badge-real">REAL</span>';
+return '<span class="badge-exemplo">EXEMPLO</span>';
 }
-function formatarData(iso) {
-  try {
-    return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (UTC-3)';
-  } catch (e) {
-    return iso;
-  }
+function formatarData(iso){
+try{
+return new Date(iso).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (UTC-3)';
+}catch(e){
+return iso;
 }
-fetch('status.json', { cache: 'no-store' })
-  .then(function (resposta) {
-    if (!resposta.ok) throw new Error('status.json não encontrado');
-    return resposta.json();
-  })
-  .then(function (status) {
-    document.getElementById('ultima-atualizacao').textContent =
-      'Última atualização: ' + formatarData(status.atualizado_em) + ' — gerado por ' + (status.origem || 'agente.py');
-    if (status.recursos_locais) {
-      var r = status.recursos_locais;
-      document.getElementById('recursos-locais').innerHTML =
-        'CPU: ' + (r.cpu_percentual === null ? 'não medido (fallback)' : r.cpu_percentual + '%') +
-        ' | Núcleos: ' + r.cpu_nucleos +
-        ' | Memória: ' + (r.memoria_usada_gb === null ? 'não medida (fallback)' : r.memoria_usada_gb + ' GB de ' + r.memoria_total_gb + ' GB (' + r.memoria_percentual + '%)') +
-        ' ' + selo(r.tipo) + ' — fonte: ' + (r.fonte || 'psutil');
-    }
-    if (Array.isArray(status.nos)) {
-      document.getElementById('tabela-nos').innerHTML = status.nos.map(function (no) {
-        return '<tr><td>' + no.nome + '</td><td>' + no.rack + '</td><td>' + no.cpu_nucleos + ' núcleos</td><td>' + no.memoria_gb + ' GB</td><td>' + no.status + '</td><td>' + selo(no.tipo) + '</td></tr>';
-      }).join('');
-    }
-    if (Array.isArray(status.trabalhos)) {
-      document.getElementById('tabela-trabalhos').innerHTML = status.trabalhos.map(function (t) {
-        return '<tr><td>' + t.titulo + '</td><td>' + t.prioridade + '</td><td>' + t.status + '</td><td>' + selo(t.tipo) + '</td></tr>';
-      }).join('');
-    }
-    if (status.armazenamento) {
-      var a = status.armazenamento;
-      document.getElementById('armazenamento').innerHTML =
-        'Armazenamento usado: <strong>' + a.usado_gb + ' GB de ' + a.total_gb + ' GB (' + a.uso_percentual + '%)</strong> — livre: ' + a.livre_gb + ' GB ' + selo(a.tipo) + ' — fonte: ' + (a.fonte || '');
-    }
-  })
-  .catch(function (erro) {
-    document.getElementById('ultima-atualizacao').textContent = 'Última atualização: não foi possível carregar o status.json.';
-    document.getElementById('status-erro').textContent = 'Os valores exibidos são os valores fixos da página. Execute python agente.py para gerar o status.json.';
-  });
-fetch('logs-agente.json', { cache: 'no-store' })
-  .then(function (resposta) {
-    if (!resposta.ok) throw new Error('logs-agente.json não encontrado');
-    return resposta.json();
-  })
-  .then(function (registros) {
-    var verificacoes = registros.filter(function (r) { return r.tipo === 'verificacao' && r.resumo; });
-    var ultima = verificacoes.length ? verificacoes[verificacoes.length - 1] : registros[registros.length - 1];
-    document.getElementById('agente-status').textContent = 'Agente PEDRONET: ativo — ' + (ultima.resumo || ultima.detalhe || 'verificação registrada.');
-    document.getElementById('agente-ultima').textContent = 'Última verificação: ' + formatarData(ultima.data_hora);
-    var erros = registros.filter(function (r) { return r.tipo === 'erro'; });
-    var correcoes = registros.filter(function (r) { return r.tipo === 'correcao'; });
-    var ameacas = registros.filter(function (r) { return r.tipo === 'ameaca'; });
-    var codigo = registros.filter(function (r) { return r.tipo === 'codigo'; });
-    document.getElementById('agente-erros').textContent =
-      'Erros encontrados: ' + (erros.length ? erros.map(function (r) { return r.item + ' — ' + r.detalhe; }).join('\n') : 'nenhum erro registrado.');
-    document.getElementById('agente-correcoes').textContent =
-      'Correções aplicadas: ' + (correcoes.length ? correcoes.map(function (r) { return r.detalhe; }).join('\n') : 'nenhuma correção automática foi necessária.');
-    document.getElementById('agente-defesa').textContent =
-      'Defesa cibernética: ' + (ameacas.length ? ameacas.map(function (r) { return r.detalhe; }).join('\n') : 'nenhum segredo exposto encontrado na varredura.') +
-      (codigo.length ? '\nCódigo: ' + codigo.map(function (r) { return r.item + ', ' + r.detalhe; }).join('\n') : '\nCódigo: nenhum problema de sintaxe ou estilo registrado.');
-  })
-  .catch(function (erro) {
-    document.getElementById('agente-status').textContent = 'Agente PEDRONET: não foi possível carregar o logs-agente.json. Execute python agente-ia.py para gerar os registros.';
-  });
+}
+fetch('status.json',{cache:'no-store'})
+.then(function(resposta){
+if(!resposta.ok)throw new Error('status.json não encontrado');
+return resposta.json();
+})
+.then(function(status){
+document.getElementById('ultima-atualizacao').textContent='Última atualização: '+formatarData(status.atualizado_em)+' — gerado por '+(status.origem||'agente.py');
+if(status.recursos_locais){
+var r=status.recursos_locais;
+document.getElementById('recursos-locais').innerHTML='CPU: '+(r.cpu_percentual===null?'não medido (fallback)':r.cpu_percentual+'%')+' | Núcleos: '+r.cpu_nucleos+' | Memória: '+(r.memoria_usada_gb===null?'não medida (fallback)':r.memoria_usada_gb+' GB de '+r.memoria_total_gb+' GB ('+r.memoria_percentual+'%)')+' '+selo(r.tipo)+' — fonte: '+(r.fonte||'psutil');
+}
+if(Array.isArray(status.nos)){
+document.getElementById('tabela-nos').innerHTML=status.nos.map(function(no){
+return '<tr><td>'+no.nome+'</td><td>'+no.rack+'</td><td>'+no.cpu_nucleos+' núcleos</td><td>'+no.memoria_gb+' GB</td><td>'+no.disco_gb+' GB</td><td>'+no.status+'</td><td>'+selo(no.tipo)+'</td></tr>';
+}).join('');
+}
+if(Array.isArray(status.trabalhos)){
+document.getElementById('tabela-trabalhos').innerHTML=status.trabalhos.map(function(t){
+return '<tr><td>'+t.titulo+'</td><td>'+t.prioridade+'</td><td>'+t.status+'</td><td>'+selo(t.tipo)+'</td></tr>';
+}).join('');
+}
+if(status.armazenamento){
+var a=status.armazenamento;
+document.getElementById('armazenamento').innerHTML='Armazenamento usado: <strong>'+a.usado_gb+' GB de '+a.total_gb+' GB ('+a.uso_percentual+'%)</strong> — livre: '+a.livre_gb+' GB — '+selo(a.tipo)+' — fonte: '+(a.fonte||'');
+}
+})
+.catch(function(erro){
+document.getElementById('ultima-atualizacao').textContent='Última atualização: não foi possível carregar o status.json.';
+document.getElementById('status-erro').textContent='Os valores exibidos são os valores fixos da página. Execute python agente.py para gerar o status.json.';
+});
+fetch('logs-agente.json',{cache:'no-store'})
+.then(function(resposta){
+if(!resposta.ok)throw new Error('logs-agente.json não encontrado');
+return resposta.json();
+})
+.then(function(registros){
+var verificacoes=registros.filter(function(r){return r.tipo==='verificacao'&&r.resumo;});
+var ultima=verificacoes.length?verificacoes[verificacoes.length-1]:registros[registros.length-1];
+document.getElementById('agente-status').textContent='Agente PEDRONET: ativo — '+(ultima.resumo||ultima.detalhe||'verificação registrada.');
+document.getElementById('agente-ultima').textContent='Última verificação: '+formatarData(ultima.data_hora);
+var erros=registros.filter(function(r){return r.tipo==='erro';});
+var correcoes=registros.filter(function(r){return r.tipo==='correcao';});
+var ameacas=registros.filter(function(r){return r.tipo==='ameaca';});
+var codigo=registros.filter(function(r){return r.tipo==='codigo';});
+document.getElementById('agente-erros').textContent='Erros encontrados: '+(erros.length?erros.map(function(r){return r.item+' — '+r.detalhe;}).join('\n'):'nenhum erro registrado.');
+document.getElementById('agente-correcoes').textContent='Correções aplicadas: '+(correcoes.length?correcoes.map(function(r){return r.detalhe;}).join('\n'):'nenhuma correção automática foi necessária.');
+document.getElementById('agente-defesa').textContent='Defesa cibernética: '+(ameacas.length?ameacas.map(function(r){return r.detalhe;}).join('\n'):'nenhum segredo exposto encontrado na varredura.')+(codigo.length?'\nCódigo: '+codigo.map(function(r){return r.item+', '+r.detalhe;}).join('\n'):'\nCódigo: nenhum problema de sintaxe ou estilo registrado.');
+})
+.catch(function(erro){
+document.getElementById('agente-status').textContent='Agente PEDRONET: não foi possível carregar o logs-agente.json. Execute python agente-ia.py para gerar os registros.';
+});
+fetch('logs-defesa.json',{cache:'no-store'})
+.then(function(resposta){
+if(!resposta.ok)throw new Error('logs-defesa.json não encontrado');
+return resposta.json();
+})
+.then(function(eventos){
+var ameacas=eventos.filter(function(e){return e.acao==='bloqueado'||e.acao==='negado_ip_bloqueado';});
+var ultimo=eventos.length?eventos[eventos.length-1]:null;
+document.getElementById('defesa-data').textContent=ultimo?formatarData(ultimo.data_hora):'sem verificação registrada';
+document.getElementById('defesa-ameacas').textContent=String(ameacas.length);
+return fetch('bloqueio.json',{cache:'no-store'}).then(function(resposta){
+if(!resposta.ok)throw new Error('bloqueio.json não encontrado');
+return resposta.json();
+}).then(function(bloqueio){
+var lista=bloqueio.bloqueados||[];
+document.getElementById('defesa-bloqueados').textContent=String(lista.length);
+document.getElementById('defesa-lista').textContent=lista.length?lista.map(function(item){return item.ip+' — '+item.motivo+' ('+item.data+')';}).join('\n'):'Nenhum IP bloqueado no momento.';
+});
+})
+.catch(function(erro){
+document.getElementById('defesa-data').textContent='não foi possível carregar os dados de defesa.';
+document.getElementById('defesa-bloqueados').textContent='—';
+document.getElementById('defesa-ameacas').textContent='—';
+document.getElementById('defesa-lista').textContent='Não foi possível carregar a lista de bloqueio. Execute python defesa.py para gerar os dados.';
+});
 </script>
 </body>
 </html>
