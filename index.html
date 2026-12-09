@@ -21,6 +21,7 @@ th,td{border-bottom:1px solid #374151;padding:8px;text-align:left;}
 a{color:#38bdf8;}
 #ultima-atualizacao{font-weight:bold;}
 #status-erro{color:#fca5a5;}
+#agente-erros,#agente-correcoes,#agente-defesa{white-space:pre-line;}
 </style>
 </head>
 <body>
@@ -34,6 +35,16 @@ a{color:#38bdf8;}
 <section class="aviso">
 <p><strong>Aviso:</strong> os demais dados deste painel são dados de exemplo, inventados apenas para demonstrar o sistema. Nenhum dado real de cliente está aqui. O trabalho <strong>pedronet-recon</strong> é um trabalho real.</p>
 <p>O código deste sistema é real e roda localmente e no GitHub; a máquina física da foto é uma referência e não está conectada como servidor.</p>
+</section>
+<section>
+<h2>Agente PEDRONET <span class="badge-real">IA PEDRONET</span></h2>
+<p id="agente-status">Agente PEDRONET: carregando logs-agente.json…</p>
+<p id="agente-ultima"></p>
+<p id="agente-erros"></p>
+<p id="agente-correcoes"></p>
+<p id="agente-defesa"></p>
+<p id="agente-recomendacoes">Recomendações: manter dependências e ferramentas atualizadas e revisar os alertas de defesa com uma pessoa responsável antes de agir.</p>
+<p>Relatório completo: <a href="relatorio-agente.md">relatorio-agente.md</a> — gerado por <code>agente-ia.py</code> a cada verificação (a cada 6 horas no GitHub Actions e sob demanda). O Agente PEDRONET roda como um script de verificação agendada, e não como um modelo de IA em execução contínua 24 horas por dia. Ele não substitui uma revisão humana de segurança nem testes autorizados.</p>
 </section>
 <section>
 <h2>Trabalho real: pedronet-recon <span class="badge-real">REAL</span></h2>
@@ -80,7 +91,7 @@ a{color:#38bdf8;}
 <section>
 <h2>Ferramentas</h2>
 <p>O sistema inclui ferramentas de monitoramento, fila de trabalhos, agendamento, armazenamento, backup e rede. Veja <a href="ferramentas.md">ferramentas.md</a>, <a href="rede.md">rede.md</a> e <a href="seguranca.md">seguranca.md</a>.</p>
-<p>Para atualizar este painel, execute <code>python agente.py</code> e publique o <code>status.json</code> gerado.</p>
+<p>Para atualizar este painel, execute <code>python agente.py</code> e <code>python agente-ia.py</code> e publique o <code>status.json</code>, o <code>logs-agente.json</code> e o <code>relatorio-agente.md</code> gerados.</p>
 </section>
 </main>
 <script>
@@ -95,7 +106,7 @@ function formatarData(iso) {
     return iso;
   }
 }
-fetch('status.json')
+fetch('status.json', { cache: 'no-store' })
   .then(function (resposta) {
     if (!resposta.ok) throw new Error('status.json não encontrado');
     return resposta.json();
@@ -130,6 +141,31 @@ fetch('status.json')
   .catch(function (erro) {
     document.getElementById('ultima-atualizacao').textContent = 'Última atualização: não foi possível carregar o status.json.';
     document.getElementById('status-erro').textContent = 'Os valores exibidos são os valores fixos da página. Execute python agente.py para gerar o status.json.';
+  });
+fetch('logs-agente.json', { cache: 'no-store' })
+  .then(function (resposta) {
+    if (!resposta.ok) throw new Error('logs-agente.json não encontrado');
+    return resposta.json();
+  })
+  .then(function (registros) {
+    var verificacoes = registros.filter(function (r) { return r.tipo === 'verificacao' && r.resumo; });
+    var ultima = verificacoes.length ? verificacoes[verificacoes.length - 1] : registros[registros.length - 1];
+    document.getElementById('agente-status').textContent = 'Agente PEDRONET: ativo — ' + (ultima.resumo || ultima.detalhe || 'verificação registrada.');
+    document.getElementById('agente-ultima').textContent = 'Última verificação: ' + formatarData(ultima.data_hora);
+    var erros = registros.filter(function (r) { return r.tipo === 'erro'; });
+    var correcoes = registros.filter(function (r) { return r.tipo === 'correcao'; });
+    var ameacas = registros.filter(function (r) { return r.tipo === 'ameaca'; });
+    var codigo = registros.filter(function (r) { return r.tipo === 'codigo'; });
+    document.getElementById('agente-erros').textContent =
+      'Erros encontrados: ' + (erros.length ? erros.map(function (r) { return r.item + ' — ' + r.detalhe; }).join('\n') : 'nenhum erro registrado.');
+    document.getElementById('agente-correcoes').textContent =
+      'Correções aplicadas: ' + (correcoes.length ? correcoes.map(function (r) { return r.detalhe; }).join('\n') : 'nenhuma correção automática foi necessária.');
+    document.getElementById('agente-defesa').textContent =
+      'Defesa cibernética: ' + (ameacas.length ? ameacas.map(function (r) { return r.detalhe; }).join('\n') : 'nenhum segredo exposto encontrado na varredura.') +
+      (codigo.length ? '\nCódigo: ' + codigo.map(function (r) { return r.item + ', ' + r.detalhe; }).join('\n') : '\nCódigo: nenhum problema de sintaxe ou estilo registrado.');
+  })
+  .catch(function (erro) {
+    document.getElementById('agente-status').textContent = 'Agente PEDRONET: não foi possível carregar o logs-agente.json. Execute python agente-ia.py para gerar os registros.';
   });
 </script>
 </body>
