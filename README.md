@@ -96,3 +96,21 @@ python fila.py executar
 ## Segurança
 
 Antes de armazenar qualquer dado de cliente, é preciso cumprir todos os requisitos de [seguranca.md](seguranca.md): autenticação com dois fatores, permissões mínimas, registros de acesso e backup automático, cifrado e com restauração testada. O GitHub não deve ser usado para arquivos privados de clientes.
+
+
+## Defesa cibernética
+
+- **Detecção de intrusão (`defesa.py`):** lê os logs de acesso, detecta tentativas repetidas de acesso com falha (5 falhas em 10 minutos), padrões suspeitos (injeção de SQL, XSS, travessia de diretório e varredura), violações de rate limit (mais de 60 requisições por minuto do mesmo IP) e IPs já presentes na lista de bloqueio.
+- **Bloqueio (`bloqueio.json`):** lista de bloqueio de IPs, inicialmente vazia, com IP, motivo, data e expiração (24 horas por padrão). IPs confirmados como ameaça são incluídos nela pelo `defesa.py`.
+- **Registro (`logs-defesa.json`):** cada evento de defesa é registrado com data e hora, IP, padrão detectado e ação tomada.
+- **Relatório (`relatorio-defesa.md`):** gerado por `defesa.py` a cada verificação, com resumo, ameaças por padrão e IPs bloqueados.
+- **Regras de firewall (`regras-firewall.md`):** liberar somente as portas necessárias (22/SSH restrito, 80 e 443), negar toda a demais entrada, limitar tentativas de login e bloquear falhas repetidas, com passos de implantação em servidor real (UFW, fail2ban, atualizações e SSH somente com chave).
+- **Agente integrado:** o `agente-ia.py` chama `defesa.py` em sua verificação de defesa, e o painel (`index.html`) mostra a seção "Defesa Cibernética" com a última verificação de defesa, os IPs bloqueados, as ameaças encontradas e o link para `relatorio-defesa.md`.
+
+Para executar a verificação de defesa:
+
+```bash
+python defesa.py
+```
+
+**Nota honesta:** este código é a lógica de defesa e as regras do sistema PedroNet; o GitHub Pages, por si só, não executa um firewall ativo nem bloqueia um ataque real em tempo real — o bloqueio em tempo real exige um servidor real com estas regras aplicadas.
