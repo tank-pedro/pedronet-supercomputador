@@ -1,15 +1,15 @@
 {
   "sistema": "PedroNet",
-  "atualizado_em": "2026-12-16T09:43:54-03:00",
+  "atualizado_em": "2026-12-16T15:36:06-03:00",
   "fuso_horario": "UTC-3 (America/Sao_Paulo)",
   "origem": "agente.py",
   "nos": [
     {
       "nome": "pedronet-recon",
-      "host": "ip-10-0-135-192",
+      "host": "runnervm5g69j",
       "rack": "Rack A",
       "cpu_nucleos": 4,
-      "memoria_gb": 15.33,
+      "memoria_gb": 15.61,
       "status": "ativo",
       "tipo": "real"
     },
@@ -60,19 +60,19 @@
   ],
   "armazenamento": {
     "total_gb": 144.35,
-    "usado_gb": 54.07,
-    "livre_gb": 90.26,
-    "uso_percentual": 37.5,
+    "usado_gb": 57.49,
+    "livre_gb": 86.85,
+    "uso_percentual": 39.8,
     "caminho": "/",
     "tipo": "real",
     "fonte": "shutil.disk_usage"
   },
   "recursos_locais": {
-    "cpu_percentual": 2.8,
+    "cpu_percentual": 3.0,
     "cpu_nucleos": 4,
-    "memoria_total_gb": 15.33,
-    "memoria_usada_gb": 0.82,
-    "memoria_percentual": 5.3,
+    "memoria_total_gb": 15.61,
+    "memoria_usada_gb": 0.89,
+    "memoria_percentual": 5.7,
     "tipo": "real",
     "fonte": "psutil"
   }
