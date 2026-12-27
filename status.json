@@ -1,6 +1,6 @@
 {
   "sistema": "PedroNet",
-  "atualizado_em": "2026-12-27T09:39:45-03:00",
+  "atualizado_em": "2026-12-27T15:31:37-03:00",
   "fuso_horario": "UTC-3 (America/Sao_Paulo)",
   "origem": "agente.py",
   "nos": [
@@ -60,18 +60,18 @@
   ],
   "armazenamento": {
     "total_gb": 144.35,
-    "usado_gb": 58.48,
-    "livre_gb": 85.85,
+    "usado_gb": 58.47,
+    "livre_gb": 85.87,
     "uso_percentual": 40.5,
     "caminho": "/",
     "tipo": "real",
     "fonte": "shutil.disk_usage"
   },
   "recursos_locais": {
-    "cpu_percentual": 10.2,
+    "cpu_percentual": 6.3,
     "cpu_nucleos": 4,
     "memoria_total_gb": 15.61,
-    "memoria_usada_gb": 1.31,
+    "memoria_usada_gb": 1.32,
     "memoria_percentual": 8.4,
     "tipo": "real",
     "fonte": "psutil"
