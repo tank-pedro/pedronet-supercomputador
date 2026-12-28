@@ -402,5 +402,10 @@
     "data_hora": "2026-12-28 09:49:03",
     "tipo": "defesa",
     "mensagem": "5 CVEs criticas recentes no feed do NVD."
+  },
+  {
+    "data_hora": "2026-12-28 15:41:25",
+    "tipo": "defesa",
+    "mensagem": "5 CVEs criticas recentes no feed do NVD."
   }
 ]
