@@ -427,5 +427,10 @@
     "data_hora": "2026-12-29 15:42:47",
     "tipo": "defesa",
     "mensagem": "Nao foi possivel consultar o feed de CVEs: The read operation timed out"
+  },
+  {
+    "data_hora": "2026-12-29 21:43:09",
+    "tipo": "defesa",
+    "mensagem": "5 CVEs criticas recentes no feed do NVD."
   }
 ]
